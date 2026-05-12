@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CalcPro — The Smart Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --black: #080810;
+      --surface: #0f0f1a;
+      --card: #14141f;
+      --border: rgba(255,255,255,0.07);
+      --lime: #c8ff00;
+      --lime-dim: rgba(200,255,0,0.12);
+      --white: #f0f0f8;
+      --muted: #5a5a7a;
+      --btn-num: #1b1b2e;
+      --btn-num-h: #232338;
+      --btn-op: #1f1f38;
+      --btn-op-h: #2a2a50;
+      --glow: 0 0 40px rgba(200,255,0,0.18);
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--black);
+      color: var(--white);
+      overflow-x: hidden;
+    }
+
+    /* ─── NOISE OVERLAY ─── */
+    body::before {
+      content:'';
+      position:fixed; inset:0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events:none; z-index:0;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed; top:0; left:0; right:0; z-index:100;
+      display: flex; align-items:center; justify-content:space-between;
+      padding: 20px 60px;
+      background: rgba(8,8,16,0.8);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      font-size: 1.3rem; font-weight: 800; letter-spacing: -0.5px;
+      color: var(--white);
+    }
+    .logo span { color: var(--lime); }
+    .nav-links { display:flex; gap:36px; list-style:none; }
+    .nav-links a {
+      color: var(--muted); text-decoration:none; font-size:0.9rem;
+      font-weight:600; letter-spacing:0.5px; transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--white); }
+    .nav-cta {
+      background: var(--lime); color: var(--black);
+      padding: 10px 24px; border-radius: 100px;
+      font-weight: 700; font-size: 0.85rem; letter-spacing:0.5px;
+      text-decoration:none; transition: all 0.2s;
+    }
+    .nav-cta:hover { background: #d4ff20; box-shadow: var(--glow); }
+
+    /* ─── HERO ─── */
+    .hero {
+      min-height: 100vh;
+      display: flex; align-items:center; justify-content:center;
+      padding: 120px 60px 80px;
+      position: relative;
+      text-align: center;
+    }
+
+    /* big background number */
+    .hero::after {
+      content: '∑';
+      position:absolute; font-size: 40vw; font-weight:800;
+      color: rgba(200,255,0,0.02);
+      pointer-events:none; user-select:none;
+      top:50%; left:50%; transform:translate(-50%,-50%);
+      line-height:1;
+    }
+
+    .hero-inner { position:relative; z-index:1; max-width:800px; }
+
+    .hero-tag {
+      display: inline-flex; align-items:center; gap:8px;
+      background: var(--lime-dim); border: 1px solid rgba(200,255,0,0.25);
+      color: var(--lime); padding: 6px 16px; border-radius:100px;
+      font-size:0.78rem; font-weight:700; letter-spacing:2px;
+      text-transform:uppercase; margin-bottom:32px;
+      animation: fadeUp 0.8s ease both;
+    }
+    .hero-tag::before { content:'●'; font-size:8px; animation: blink 1.5s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+    h1 {
+      font-size: clamp(3rem, 7vw, 6.5rem);
+      font-weight: 800; line-height: 1.0;
+      letter-spacing: -2px;
+      animation: fadeUp 0.8s 0.1s ease both;
+    }
+    h1 .accent { color: var(--lime); display:block; }
+
+    .hero-sub {
+      font-size: 1.1rem; color: var(--muted); line-height:1.7;
+      max-width: 500px; margin: 24px auto 44px;
+      font-weight:400;
+      animation: fadeUp 0.8s 0.2s ease both;
+    }
+
+    .hero-btns {
+      display:flex; gap:16px; justify-content:center; flex-wrap:wrap;
+      animation: fadeUp 0.8s 0.3s ease both;
+    }
+    .btn-primary {
+      background: var(--lime); color: var(--black);
+      padding: 16px 36px; border-radius:100px;
+      font-size:1rem; font-weight:700; letter-spacing:0.3px;
+      text-decoration:none; transition:all 0.2s;
+    }
+    .btn-primary:hover { box-shadow: var(--glow); transform:translateY(-2px); }
+    .btn-ghost {
+      background:transparent; color:var(--white);
+      padding:16px 36px; border-radius:100px;
+      font-size:1rem; font-weight:600;
+      text-decoration:none; border:1px solid var(--border);
+      transition:all 0.2s;
+    }
+    .btn-ghost:hover { border-color:rgba(255,255,255,0.25); background:rgba(255,255,255,0.04); }
+
+    /* scroll indicator */
+    .scroll-hint {
+      position:absolute; bottom:40px; left:50%; transform:translateX(-50%);
+      display:flex; flex-direction:column; align-items:center; gap:8px;
+      color:var(--muted); font-size:0.7rem; letter-spacing:2px; text-transform:uppercase;
+      animation: fadeUp 1s 0.6s ease both;
+    }
+    .scroll-arrow { width:1px; height:40px; background: linear-gradient(var(--muted),transparent); }
+
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(24px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* ─── STATS BAR ─── */
+    .stats-bar {
+      border-top:1px solid var(--border);
+      border-bottom:1px solid var(--border);
+      background: var(--surface);
+      padding: 28px 60px;
+      display: flex; justify-content:center; gap:80px; flex-wrap:wrap;
+    }
+    .stat { text-align:center; }
+    .stat-num {
+      font-size:2rem; font-weight:800; color:var(--lime);
+      font-family:'DM Mono', monospace; letter-spacing:-1px;
+    }
+    .stat-label { font-size:0.78rem; color:var(--muted); font-weight:600; letter-spacing:1px; text-transform:uppercase; margin-top:4px; }
+
+    /* ─── SECTION SHARED ─── */
+    section { position:relative; z-index:1; }
+    .section-label {
+      font-size:0.72rem; font-weight:700; letter-spacing:3px;
+      text-transform:uppercase; color:var(--lime); margin-bottom:16px;
+    }
+    .section-title {
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      font-weight:800; letter-spacing:-1px; line-height:1.1;
+    }
+    .section-sub { color:var(--muted); font-size:1rem; line-height:1.7; font-weight:400; margin-top:14px; }
+
+    /* ─── FEATURES ─── */
+    .features {
+      padding: 120px 60px;
+      max-width: 1200px; margin:0 auto;
+    }
+    .features-head { text-align:center; margin-bottom:70px; }
+
+    .features-grid {
+      display:grid; grid-template-columns: repeat(3,1fr); gap:20px;
+    }
+
+    .feat-card {
+      background: var(--card);
+      border:1px solid var(--border);
+      border-radius:20px; padding:36px 32px;
+      transition: all 0.3s ease;
+      position:relative; overflow:hidden;
+    }
+    .feat-card::before {
+      content:''; position:absolute;
+      top:0; left:0; right:0; height:1px;
+      background: linear-gradient(90deg,transparent,var(--lime),transparent);
+      opacity:0; transition:opacity 0.3s;
+    }
+    .feat-card:hover { border-color:rgba(200,255,0,0.2); transform:translateY(-4px); box-shadow:0 20px 60px rgba(0,0,0,0.5); }
+    .feat-card:hover::before { opacity:1; }
+
+    .feat-icon {
+      width:48px; height:48px; border-radius:14px;
+      background: var(--lime-dim); border:1px solid rgba(200,255,0,0.2);
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.4rem; margin-bottom:24px;
+    }
+    .feat-title { font-size:1.1rem; font-weight:700; margin-bottom:10px; }
+    .feat-desc { color:var(--muted); font-size:0.9rem; line-height:1.7; font-weight:400; }
+
+    /* ─── CALCULATOR SECTION ─── */
+    .calc-section {
+      padding: 120px 60px;
+      background: var(--surface);
+      border-top:1px solid var(--border);
+      border-bottom:1px solid var(--border);
+    }
+    .calc-section-inner {
+      max-width:1100px; margin:0 auto;
+      display:grid; grid-template-columns:1fr 1fr; gap:80px; align-items:center;
+    }
+    .calc-text .section-sub { max-width:400px; }
+
+    .calc-perks { margin-top:40px; display:flex; flex-direction:column; gap:16px; }
+    .perk {
+      display:flex; align-items:center; gap:14px;
+      font-size:0.95rem; font-weight:600; color:var(--white);
+    }
+    .perk-dot {
+      width:8px; height:8px; border-radius:50%;
+      background:var(--lime); flex-shrink:0;
+      box-shadow:0 0 10px rgba(200,255,0,0.6);
+    }
+
+    /* ─── THE CALCULATOR ─── */
+    .calculator-wrap {
+      display:flex; justify-content:center;
+    }
+    .calculator {
+      background: var(--card);
+      border:1px solid rgba(200,255,0,0.15);
+      border-radius:28px; padding:28px;
+      width:320px;
+      box-shadow:
+        0 0 80px rgba(200,255,0,0.06),
+        0 40px 100px rgba(0,0,0,0.7);
+      animation: floatCalc 4s ease-in-out infinite;
+    }
+    @keyframes floatCalc {
+      0%,100% { transform:translateY(0); }
+      50%      { transform:translateY(-10px); }
+    }
+
+    .display {
+      background:#08080f;
+      border-radius:18px; padding:20px 22px 16px;
+      margin-bottom:22px;
+      border:1px solid rgba(200,255,0,0.08);
+      min-height:100px;
+      display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-end;
+      position:relative; overflow:hidden;
+    }
+    .display-dots { position:absolute; top:12px; left:14px; display:flex; gap:5px; }
+    .ddot { width:6px; height:6px; border-radius:50%; background:rgba(200,255,0,0.15); }
+    .ddot:first-child { background:rgba(255,80,80,0.4); }
+    .ddot:nth-child(2) { background:rgba(255,200,0,0.3); }
+
+    .expr {
+      font-family:'DM Mono',monospace;
+      color:var(--muted); font-size:0.82rem; min-height:18px; direction:ltr;
+    }
+    .res {
+      font-family:'DM Mono',monospace;
+      color:var(--lime); font-size:2.4rem; font-weight:500;
+      text-shadow:0 0 20px rgba(200,255,0,0.35);
+      direction:ltr; transition:font-size 0.15s; word-break:break-all;
+    }
+
+    .btns {
+      display:grid; grid-template-columns:repeat(4,1fr); gap:9px;
+    }
+    .b {
+      background:var(--btn-num);
+      color:var(--white);
+      border:1px solid rgba(255,255,255,0.04);
+      border-radius:13px; padding:16px 8px;
+      font-size:1.05rem; font-family:'DM Mono',monospace;
+      cursor:pointer; transition:all 0.12s; user-select:none;
+    }
+    .b:hover { background:var(--btn-num-h); transform:translateY(-2px); box-shadow:0 4px 14px rgba(0,0,0,0.4); }
+    .b:active { transform:scale(0.95); }
+    .b.op {
+      background:var(--btn-op); color:var(--lime);
+      border-color:rgba(200,255,0,0.1); font-size:1.2rem;
+    }
+    .b.op:hover { background:var(--btn-op-h); border-color:rgba(200,255,0,0.3); }
+    .b.eq {
+      background: var(--lime); color:var(--black);
+      font-size:1.3rem; font-weight:700;
+      border-color: var(--lime);
+    }
+    .b.eq:hover { background:#d4ff20; box-shadow:var(--glow); }
+    .b.clr { color:#ff7055; border-color:rgba(255,112,85,0.15); }
+    .b.clr:hover { border-color:rgba(255,112,85,0.4); }
+    .b.span2 { grid-column:span 2; }
+
+    /* ─── HOW IT WORKS ─── */
+    .how {
+      padding:120px 60px;
+      max-width:900px; margin:0 auto; text-align:center;
+    }
+    .steps { margin-top:64px; display:flex; flex-direction:column; gap:0; }
+    .step {
+      display:grid; grid-template-columns:60px 1fr;
+      gap:32px; text-align:left; position:relative; padding-bottom:48px;
+    }
+    .step:last-child { padding-bottom:0; }
+    .step-num-wrap { display:flex; flex-direction:column; align-items:center; }
+    .step-num {
+      width:48px; height:48px; border-radius:50%;
+      background:var(--lime-dim); border:1px solid rgba(200,255,0,0.3);
+      color:var(--lime); font-size:0.85rem; font-weight:700;
+      font-family:'DM Mono',monospace;
+      display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    }
+    .step-line {
+      flex:1; width:1px; background:var(--border); margin-top:8px;
+    }
+    .step:last-child .step-line { display:none; }
+    .step-title { font-size:1.1rem; font-weight:700; margin-bottom:8px; margin-top:10px; }
+    .step-desc { color:var(--muted); font-size:0.9rem; line-height:1.7; font-weight:400; }
+
+    /* ─── CTA ─── */
+    .cta-section {
+      padding:100px 60px;
+      text-align:center;
+      background: radial-gradient(ellipse 80% 60% at 50% 50%, rgba(200,255,0,0.06) 0%, transparent 70%);
+      border-top:1px solid var(--border);
+    }
+    .cta-section h2 {
+      font-size: clamp(2.2rem,5vw,4rem);
+      font-weight:800; letter-spacing:-1.5px; line-height:1.1;
+      margin-bottom:20px;
+    }
+    .cta-section h2 span { color:var(--lime); }
+    .cta-section p { color:var(--muted); font-size:1rem; margin-bottom:40px; }
+
+    /* ─── FOOTER ─── */
+    footer {
+      border-top:1px solid var(--border);
+      padding:32px 60px;
+      display:flex; align-items:center; justify-content:space-between;
+      background:var(--surface);
+    }
+    .footer-logo { font-size:1.1rem; font-weight:800; }
+    .footer-logo span { color:var(--lime); }
+    footer p { color:var(--muted); font-size:0.8rem; }
+
+    /* ─── HISTORY PANEL ─── */
+    .calc-section-inner {
+      align-items: start !important;
+    }
+    .calc-right {
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .history-panel {
+      background: var(--card);
+      border: 1px solid rgba(200,255,0,0.12);
+      border-radius: 22px;
+      width: 320px;
+      overflow: hidden;
+    }
+    .history-header {
+      display: flex; align-items:center; justify-content:space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .history-title {
+      font-size: 0.78rem; font-weight:700; letter-spacing:2px;
+      text-transform:uppercase; color: var(--lime);
+    }
+    .history-clear {
+      background: none; border: 1px solid var(--border);
+      color: var(--muted); font-size:0.72rem; font-family:'Syne',sans-serif;
+      font-weight:600; padding: 4px 12px; border-radius:100px;
+      cursor:pointer; transition:all 0.2s; letter-spacing:0.5px;
+    }
+    .history-clear:hover { border-color:rgba(255,112,85,0.4); color:#ff7055; }
+
+    .history-list {
+      max-height: 260px; overflow-y:auto;
+      padding: 10px 0;
+    }
+    .history-list::-webkit-scrollbar { width:3px; }
+    .history-list::-webkit-scrollbar-track { background:transparent; }
+    .history-list::-webkit-scrollbar-thumb { background:rgba(200,255,0,0.2); border-radius:10px; }
+
+    .history-empty {
+      text-align:center; color:var(--muted);
+      font-size:0.82rem; padding:30px 20px; font-weight:400;
+    }
+    .history-item {
+      padding: 10px 20px; cursor:pointer;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+      transition: background 0.15s;
+      animation: slideIn 0.25s ease;
+    }
+    @keyframes slideIn {
+      from { opacity:0; transform:translateX(10px); }
+      to   { opacity:1; transform:translateX(0); }
+    }
+    .history-item:hover { background: rgba(200,255,0,0.05); }
+    .history-item:last-child { border-bottom:none; }
+    .h-expr { font-family:'DM Mono',monospace; color:var(--muted); font-size:0.72rem; direction:ltr; }
+    .h-result { font-family:'DM Mono',monospace; color:var(--lime); font-size:1.1rem; font-weight:500; direction:ltr; margin-top:2px; }
+    .h-time { color:rgba(90,90,122,0.6); font-size:0.65rem; margin-top:3px; }
+
+    /* ─── RESPONSIVE ─── */
+    @media(max-width:900px){
+      nav { padding:18px 24px; }
+      .nav-links { display:none; }
+      .hero { padding:100px 24px 80px; }
+      .stats-bar { padding:24px; gap:40px; }
+      .features { padding:80px 24px; }
+      .features-grid { grid-template-columns:1fr; }
+      .calc-section { padding:80px 24px; }
+      .calc-section-inner { grid-template-columns:1fr; gap:50px; }
+      .history-panel { width:100%; }
+      .how { padding:80px 24px; }
+      .cta-section { padding:80px 24px; }
+      footer { padding:28px 24px; flex-direction:column; gap:12px; text-align:center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="logo">Calc<span>Pro</span></div>
+    <ul class="nav-links">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#calculator">Try It</a></li>
+      <li><a href="#how">How It Works</a></li>
+    </ul>
+    <a href="#calculator" class="nav-cta">Try Free →</a>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero" id="home">
+    <div class="hero-inner">
+      <div class="hero-tag">✦ Smart Calculator</div>
+      <h1>
+        Math Made
+        <span class="accent">Effortless.</span>
+      </h1>
+      <p class="hero-sub">
+        A clean, fast, beautifully designed calculator for students, developers, and anyone who needs quick and reliable calculations.
+      </p>
+      <div class="hero-btns">
+        <a href="#calculator" class="btn-primary">Try It Now →</a>
+        <a href="#features" class="btn-ghost">See Features</a>
+      </div>
+    </div>
+    <div class="scroll-hint">
+      <div class="scroll-arrow"></div>
+      scroll
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-num">100%</div><div class="stat-label">Free to Use</div></div>
+    <div class="stat"><div class="stat-num">0ms</div><div class="stat-label">Load Time</div></div>
+    <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Calculations</div></div>
+    <div class="stat"><div class="stat-num">4</div><div class="stat-label">Operations</div></div>
+  </div>
+
+  <!-- FEATURES -->
+  <section class="features" id="features">
+    <div class="features-head">
+      <div class="section-label">✦ Features</div>
+      <h2 class="section-title">Everything You Need,<br>Nothing You Don't</h2>
+      <p class="section-sub">Designed to be fast, accurate, and a joy to use every single time.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feat-card">
+        <div class="feat-icon">⚡</div>
+        <div class="feat-title">Instant Results</div>
+        <div class="feat-desc">Real-time calculation as you type. No lag, no delay — just instant answers whenever you need them.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">⌨️</div>
+        <div class="feat-title">Keyboard Support</div>
+        <div class="feat-desc">Use your full keyboard to type numbers and operators. Power users will love the seamless workflow.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">🎯</div>
+        <div class="feat-title">Error Handling</div>
+        <div class="feat-desc">Smart error detection for edge cases like dividing by zero. Clear feedback so you always know what's happening.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">📱</div>
+        <div class="feat-title">Fully Responsive</div>
+        <div class="feat-desc">Works perfectly on any device — desktop, tablet, or mobile. The layout adapts to your screen automatically.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">🔢</div>
+        <div class="feat-title">Decimal Support</div>
+        <div class="feat-desc">Full support for floating-point numbers with intelligent precision management to avoid rounding oddities.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">✨</div>
+        <div class="feat-title">Clean UI</div>
+        <div class="feat-desc">A minimal, distraction-free interface built for focus. Every element is exactly where you expect it to be.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CALCULATOR SECTION -->
+  <section class="calc-section" id="calculator">
+    <div class="calc-section-inner">
+
+      <div class="calc-text">
+        <div class="section-label">✦ Try It Live</div>
+        <h2 class="section-title">Start Calculating<br>Right Now</h2>
+        <p class="section-sub">No sign up. No download. Just click and calculate instantly — it lives right here on the page.</p>
+        <div class="calc-perks">
+          <div class="perk"><div class="perk-dot"></div>Addition, subtraction, multiplication & division</div>
+          <div class="perk"><div class="perk-dot"></div>Percentage and sign toggle</div>
+          <div class="perk"><div class="perk-dot"></div>Expression history shown above result</div>
+          <div class="perk"><div class="perk-dot"></div>Keyboard shortcuts supported</div>
+        </div>
+      </div>
+
+      <div class="calc-right">
+      <div class="calculator-wrap">
+        <div class="calculator">
+          <div class="display">
+            <div class="display-dots">
+              <div class="ddot"></div><div class="ddot"></div><div class="ddot"></div>
+            </div>
+            <div class="expr" id="expr"></div>
+            <div class="res" id="res">0</div>
+          </div>
+          <div class="btns">
+            <button class="b clr" onclick="clearAll()">AC</button>
+            <button class="b op" onclick="toggleSign()">+/−</button>
+            <button class="b op" onclick="percentage()">%</button>
+            <button class="b op" onclick="setOp('÷')">÷</button>
+
+            <button class="b" onclick="num('7')">7</button>
+            <button class="b" onclick="num('8')">8</button>
+            <button class="b" onclick="num('9')">9</button>
+            <button class="b op" onclick="setOp('×')">×</button>
+
+            <button class="b" onclick="num('4')">4</button>
+            <button class="b" onclick="num('5')">5</button>
+            <button class="b" onclick="num('6')">6</button>
+            <button class="b op" onclick="setOp('−')">−</button>
+
+            <button class="b" onclick="num('1')">1</button>
+            <button class="b" onclick="num('2')">2</button>
+            <button class="b" onclick="num('3')">3</button>
+            <button class="b op" onclick="setOp('+')">+</button>
+
+            <button class="b span2" onclick="num('0')">0</button>
+            <button class="b" onclick="dot()">.</button>
+            <button class="b eq" onclick="calc()">=</button>
+          </div>
+        </div>
+      </div>
+
+        <!-- HISTORY PANEL -->
+        <div class="history-panel">
+          <div class="history-header">
+            <div class="history-title">📋 History</div>
+            <button class="history-clear" onclick="clearHistory()">Clear All</button>
+          </div>
+          <div class="history-list" id="historyList">
+            <div class="history-empty">No calculations yet</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="how" id="how">
+    <div class="section-label">✦ How It Works</div>
+    <h2 class="section-title">Three Simple Steps</h2>
+    <p class="section-sub">Using CalcPro is as easy as 1, 2, 3.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num-wrap">
+          <div class="step-num">01</div>
+          <div class="step-line"></div>
+        </div>
+        <div>
+          <div class="step-title">Enter Your First Number</div>
+          <div class="step-desc">Click the number buttons or use your keyboard to type in the first value of your calculation.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num-wrap">
+          <div class="step-num">02</div>
+          <div class="step-line"></div>
+        </div>
+        <div>
+          <div class="step-title">Choose an Operation</div>
+          <div class="step-desc">Select +, −, ×, or ÷ to define what kind of calculation you want to perform.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num-wrap">
+          <div class="step-num">03</div>
+          <div class="step-line"></div>
+        </div>
+        <div>
+          <div class="step-title">Hit = and Get Your Answer</div>
+          <div class="step-desc">Type the second number, press equals, and your result appears instantly with the full expression shown above.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section">
+    <h2>Ready to <span>Calculate?</span></h2>
+    <p>Jump straight in — no account needed, completely free.</p>
+    <a href="#calculator" class="btn-primary">Open Calculator →</a>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">Calc<span>Pro</span></div>
+    <p>Built with HTML · CSS · JavaScript</p>
+    <p>© 2025 CalcPro</p>
+  </footer>
+
+  <script>
+    let cur = '', prev = '', op = '', resetNext = false;
+    const resEl  = document.getElementById('res');
+    const exprEl = document.getElementById('expr');
+    const histEl = document.getElementById('historyList');
+
+    // ── Load history from localStorage on page load ──
+    let history = JSON.parse(localStorage.getItem('calcHistory') || '[]');
+    renderHistory();
+
+    function num(n) {
+      if (resetNext) { cur = ''; resetNext = false; }
+      if (cur.length >= 10) return;
+      cur = (cur === '0' && n !== '.') ? n : cur + n;
+      render();
+    }
+    function dot() {
+      if (resetNext) { cur = '0'; resetNext = false; }
+      if (cur.includes('.')) return;
+      if (!cur) cur = '0';
+      cur += '.';
+      render();
+    }
+    function setOp(o) {
+      if (!cur && !prev) return;
+      if (cur && prev) calc();
+      if (cur) { prev = cur; cur = ''; }
+      op = o;
+      exprEl.textContent = prev + ' ' + op;
+    }
+    function calc() {
+      if (!op || !cur || !prev) return;
+      let a = parseFloat(prev), b = parseFloat(cur), r;
+      switch(op) {
+        case '+': r = a + b; break;
+        case '−': r = a - b; break;
+        case '×': r = a * b; break;
+        case '÷': if(!b){ err(); return; } r = a / b; break;
+      }
+      const expression = prev + ' ' + op + ' ' + cur;
+      const result = parseFloat(r.toFixed(10)).toString();
+
+      exprEl.textContent = expression + ' =';
+
+      // ── Save to history ──
+      const entry = {
+        expr: expression,
+        result: result,
+        time: new Date().toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'})
+      };
+      history.unshift(entry);          // أضف في الأول
+      if (history.length > 50) history.pop(); // حد أقصى 50 عملية
+      localStorage.setItem('calcHistory', JSON.stringify(history));
+      renderHistory();
+
+      cur = result;
+      op = ''; prev = ''; resetNext = true;
+      render();
+      resEl.style.transform='scale(1.06)';
+      setTimeout(()=>resEl.style.transform='scale(1)',120);
+    }
+    function clearAll() {
+      cur=''; prev=''; op=''; resetNext=false;
+      exprEl.textContent=''; resEl.textContent='0';
+      resEl.style.fontSize='2.4rem'; resEl.style.color='var(--lime)';
+    }
+    function toggleSign() {
+      if (!cur||cur==='0') return;
+      cur = cur.startsWith('-') ? cur.slice(1) : '-'+cur;
+      render();
+    }
+    function percentage() {
+      if (!cur) return;
+      cur = (parseFloat(cur)/100).toString();
+      render();
+    }
+    function render() {
+      let v = cur || (prev&&op?'':' 0');
+      resEl.textContent = v;
+      resEl.style.fontSize = v.length>9?'1.5rem':v.length>6?'1.9rem':'2.4rem';
+    }
+    function err() {
+      resEl.textContent='Error'; resEl.style.color='#ff7055';
+      cur=''; prev=''; op='';
+      setTimeout(()=>{ clearAll(); resEl.style.color='var(--lime)'; },2000);
+    }
+
+    // ── Render history list ──
+    function renderHistory() {
+      if (history.length === 0) {
+        histEl.innerHTML = '<div class="history-empty">No calculations yet</div>';
+        return;
+      }
+      histEl.innerHTML = history.map((h, i) => `
+        <div class="history-item" onclick="useResult('${h.result}')">
+          <div class="h-expr">${h.expr}</div>
+          <div class="h-result">= ${h.result}</div>
+          <div class="h-time">${h.time}</div>
+        </div>
+      `).join('');
+    }
+
+    // ── Click on history item to reuse result ──
+    function useResult(val) {
+      cur = val;
+      resetNext = false;
+      render();
+      exprEl.textContent = '';
+      document.getElementById('calculator').scrollIntoView({behavior:'smooth', block:'center'});
+    }
+
+    // ── Clear all history ──
+    function clearHistory() {
+      history = [];
+      localStorage.removeItem('calcHistory');
+      renderHistory();
+    }
+
+    document.addEventListener('keydown', e=>{
+      if(e.key>='0'&&e.key<='9') num(e.key);
+      else if(e.key==='.') dot();
+      else if(e.key==='+') setOp('+');
+      else if(e.key==='-') setOp('−');
+      else if(e.key==='*') setOp('×');
+      else if(e.key==='/'){e.preventDefault();setOp('÷');}
+      else if(e.key==='Enter'||e.key==='=') calc();
+      else if(e.key==='Escape') clearAll();
+      else if(e.key==='Backspace'){if(cur.length>0){cur=cur.slice(0,-1);render();}}
+      else if(e.key==='%') percentage();
+    });
+  </script>
+</body>
+</html>
